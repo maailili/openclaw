@@ -211,3 +211,12 @@ Telegraph style. Root rules only. Read scoped `AGENTS.md` before subtree work.
 - Connection/provider additions: update all UI surfaces + docs + status/config forms.
 - Provider tool schemas: prefer flat string enum helpers over `Type.Union([Type.Literal(...)])`; some providers reject `anyOf`. Not a repo-wide protocol/schema ban.
 - External messaging: no token-delta channel messages. Follow `docs/concepts/streaming.md`; preview/block streaming uses edits/chunks and preserves final/fallback delivery.
+
+## Cursor Cloud specific instructions
+
+- Node: repo `engines` needs `>=22.16.0`, but the VM's default `node` on `PATH` (`/exec-daemon/node`) is older (`v22.14.0`). Setup pins nvm `v22.22.2` onto `PATH` via `~/.bashrc`, so interactive bash shells already pick it up. Non-login/non-interactive shells may still resolve the old node first; if a command hits an engines mismatch, prepend `export PATH="$HOME/.nvm/versions/node/v22.22.2/bin:$PATH"`.
+- Package manager is pnpm only; `pnpm install` runs the `postinstall` bundled-plugin wiring and is the canonical dependency refresh. Standard scripts live in `package.json` (build/test/lint/format/typecheck per `## Commands`).
+- Run the gateway in dev with the isolated dev profile so it does not touch real state: `pnpm openclaw --dev gateway run --port 19001 --verbose`. First `pnpm openclaw ...` invocation auto-builds TypeScript + bundled plugin assets (takes a few seconds); the gateway also auto-builds Control UI assets on first start.
+- One-time config/workspace bootstrap (dev profile, no prompts): `pnpm openclaw --dev onboard --non-interactive --accept-risk --mode local`. It "fails" only on the gateway-reachability probe when no gateway is running yet — that is expected; start the gateway separately. State lives under `~/.openclaw-dev/`.
+- No LLM provider key is present by default, so live agent turns (`openclaw agent --message ...`) cannot get a model reply. Non-LLM core flows still work end to end (gateway HTTP, Control UI, RPC, cron scheduler, sessions). To exercise the agent loop, set a provider key (e.g. `OPENAI_API_KEY`) as a Cursor secret.
+- Control UI: `pnpm openclaw --dev dashboard --no-open` prints the base URL; the token-auth URL form is `http://127.0.0.1:<port>/#token=<gateway.auth.token>`. Cron jobs created via CLI (`openclaw --dev cron add ...`) show up under Control → Cron Jobs.
